@@ -2,7 +2,7 @@
  * Served by the magister_archive integration; no resource registration needed.
  * Config: type: custom:magister-archive-card, entry_id (optional), title (optional)
  */
-const MA_VERSION = "1.0.1";
+const MA_VERSION = "1.0.2";
 
 const MA_TEXT = {
   en: {
@@ -110,13 +110,36 @@ class MagisterArchiveCard extends HTMLElement {
 
   async _openAttachment(id, download) {
     const path = `/api/magister_archive/attachment/${this._archive.entry_id}/${id}${download ? "?download=1" : ""}`;
-    // A new tab carries no auth header: use a short-lived signed path.
-    const win = window.open("", "_blank");
+    const att = (this._state.message?.attachments || []).find((a) => String(a.id) === String(id)) || {};
+    const android = MagisterArchiveCard.inAndroidApp();
+    // Desktop browsers: open the tab synchronously so the popup blocker allows it.
+    const win = !download && !android ? window.open("", "_blank") : null;
+    let url;
     try {
+      // Other apps and new tabs carry no auth header: use a short-lived signed path.
       const signed = await this._hass.callWS({ type: "auth/sign_path", path, expires: 300 });
-      const url = new URL(signed.path, window.location.origin).toString();
-      if (win) win.location.href = url; else window.location.href = url;
-    } catch (e) { if (win) win.close(); }
+      url = new URL(signed.path, window.location.origin);
+    } catch (e) { if (win) win.close(); return; }
+    if (download) {
+      // A same-origin <a download> is handed to the Android download manager by the app.
+      const a = document.createElement("a");
+      a.href = url.toString(); a.download = att.name || ""; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+    } else if (android) {
+      // Companion app: launch an Android VIEW intent so the phone's own viewer (e.g. a PDF app) opens it.
+      const type = att.content_type || "application/pdf";
+      window.location.href = `intent://${url.host}${url.pathname}${url.search}` +
+        `#Intent;scheme=${url.protocol.replace(":", "")};action=android.intent.action.VIEW;type=${type};` +
+        `S.browser_fallback_url=${encodeURIComponent(url.toString())};end`;
+    } else if (win) {
+      win.location.href = url.toString();
+    } else {
+      window.location.href = url.toString();
+    }
+  }
+
+  static inAndroidApp() {
+    return !!window.externalApp || /Home ?Assistant\/.*Android|Android.*Home ?Assistant/i.test(navigator.userAgent);
   }
 
   _date(s) {
@@ -165,10 +188,23 @@ class MagisterArchiveCard extends HTMLElement {
         <div class="muted small">${esc(t.from)}: ${esc(dec(m.sender))} · ${esc(this._date(m.sent_at))}</div>
         ${m.recipients ? `<div class="muted small">${esc(t.to)}: ${esc(dec(m.recipients))}</div>` : ""}
         ${atts ? `<div class="atts">${atts}</div>` : ""}
-        <iframe class="msg" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>`;
+        <iframe class="msg" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>`;
       const frame = this._body.querySelector("iframe.msg");
-      const dark = getComputedStyle(this).getPropertyValue("--primary-text-color") || "#222";
-      frame.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{font-family:sans-serif;font-size:15px;line-height:1.45;color:${dark};margin:0;padding:4px 2px;word-wrap:break-word}img{max-width:100%;height:auto}</style>${m.body_html || esc(m.body_text || "")}`;
+      // Follow the HA theme: Magister mails carry inline black-on-white styles that are unreadable
+      // (and a white iframe canvas) in a dark theme, so override colours and backgrounds there.
+      const cs = getComputedStyle(this);
+      const fg = cs.getPropertyValue("--primary-text-color").trim() || "#212121";
+      const link = cs.getPropertyValue("--primary-color").trim() || "#03a9f4";
+      const isDark = !!this._hass?.themes?.darkMode;
+      const scheme = isDark ? "dark" : "light";
+      const override = isDark
+        ? `*{color:${fg}!important;background-color:transparent!important;border-color:#555!important}a,a *{color:${link}!important}`
+        : `a{color:${link}}`;
+      frame.style.colorScheme = scheme;
+      frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="${scheme}"><base target="_blank">` +
+        `<style>:root{color-scheme:${scheme}}html,body{background:transparent}` +
+        `body{font-family:sans-serif;font-size:15px;line-height:1.45;color:${fg};margin:0;padding:4px 2px;word-wrap:break-word}` +
+        `img{max-width:100%;height:auto}table{max-width:100%}${override}</style>${m.body_html || esc(m.body_text || "")}`;
       frame.addEventListener("load", () => {
         try { frame.style.height = Math.max(200, frame.contentDocument.body.scrollHeight + 24) + "px"; } catch (e) { frame.style.height = "60vh"; }
       });
