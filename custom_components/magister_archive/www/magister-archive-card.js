@@ -2,7 +2,7 @@
  * Served by the magister_archive integration; no resource registration needed.
  * Config: type: custom:magister-archive-card, entry_id (optional), title (optional)
  */
-const MA_VERSION = "1.0.0";
+const MA_VERSION = "1.0.1";
 
 const MA_TEXT = {
   en: {
@@ -23,6 +23,8 @@ const MA_TEXT = {
   },
 };
 
+// Magister sends subjects with HTML entities (e.g. "&amp;"): decode first, then escape once.
+const dec = (s) => { const t = document.createElement("textarea"); t.innerHTML = String(s ?? ""); return t.value; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 class MagisterArchiveCard extends HTMLElement {
@@ -65,7 +67,7 @@ class MagisterArchiveCard extends HTMLElement {
     this._wrap.innerHTML = `
       <div class="head">
         <div class="title">${esc(this._config.title || t.title)}</div>
-        <div class="muted small">${s.messages ?? "?"} · ${t.synced}: ${s.last_sync ? esc(new Date(s.last_sync).toLocaleString()) : "–"}</div>
+        <div class="muted small">${s.messages ?? "?"} ${esc(t.messages.toLowerCase())} · ${t.synced}: ${s.last_sync ? esc(new Date(s.last_sync).toLocaleString()) : "–"}</div>
       </div>
       <div class="bar">
         <input class="q" type="search" placeholder="${esc(t.search)}" autocomplete="off">
@@ -136,9 +138,9 @@ class MagisterArchiveCard extends HTMLElement {
         <div class="hit">${h.kind === "attachment" ? `<span class="tag">📎 ${esc(t.inAttachment)}: ${h.title}</span>` : ""}
           ${h.snippet ? `<div class="snip">${h.snippet}</div>` : ""}</div>`).join("");
       return `<div class="item" data-id="${r.id}">
-        <div class="row1"><span class="subj ${r.is_read ? "" : "bold"}">${esc(r.subject || "–")}</span>
+        <div class="row1"><span class="subj ${r.is_read ? "" : "bold"}">${esc(dec(r.subject) || "–")}</span>
           ${r.attachment_count ? `<span class="clip">📎 ${r.attachment_count}</span>` : ""}</div>
-        <div class="row2 muted small">${esc(r.sender)} · ${esc(this._date(r.sent_at))}
+        <div class="row2 muted small">${esc(dec(r.sender))} · ${esc(this._date(r.sent_at))}
           ${r.is_read ? "" : ` · <b>${esc(t.unread)}</b>`}${r.removed ? ` · ${esc(t.removed)}` : ""}</div>
         ${hits}</div>`;
     }).join("");
@@ -159,9 +161,9 @@ class MagisterArchiveCard extends HTMLElement {
           ${a.available ? `<span><button class="openatt" data-id="${a.id}">${esc(t.open)}</button><button class="dlatt" data-id="${a.id}">${esc(t.download)}</button></span>` : ""}</div>`).join("");
       this._body.innerHTML = `
         <button class="back">← ${esc(t.back)}</button>
-        <h2>${esc(m.subject)}</h2>
-        <div class="muted small">${esc(t.from)}: ${esc(m.sender)} · ${esc(this._date(m.sent_at))}</div>
-        ${m.recipients ? `<div class="muted small">${esc(t.to)}: ${esc(m.recipients)}</div>` : ""}
+        <h2>${esc(dec(m.subject))}</h2>
+        <div class="muted small">${esc(t.from)}: ${esc(dec(m.sender))} · ${esc(this._date(m.sent_at))}</div>
+        ${m.recipients ? `<div class="muted small">${esc(t.to)}: ${esc(dec(m.recipients))}</div>` : ""}
         ${atts ? `<div class="atts">${atts}</div>` : ""}
         <iframe class="msg" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>`;
       const frame = this._body.querySelector("iframe.msg");
