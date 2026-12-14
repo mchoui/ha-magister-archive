@@ -1,0 +1,14 @@
+{
+  "domain": "magister_archive",
+  "name": "Magister Archive",
+  "after_dependencies": ["magister_school"],
+  "codeowners": ["@mchoui"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/mchoui/ha-magister-archive",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mchoui/ha-magister-archive/issues",
+  "requirements": ["pypdf>=4.0.0"],
+  "version": "1.0.0"
+}

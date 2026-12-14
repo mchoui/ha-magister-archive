@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Magister Archief",
+        "description": "Kies het Magister School-account waarvan de berichten bewaard moeten worden. De login van die integratie wordt hergebruikt, je logt dus niet twee keer in.",
+        "data": {"source_entry_id": "Magister-account"}
+      },
+      "manual": {
+        "title": "Magister-login",
+        "description": "Vul de school in (bijvoorbeeld `trevianum` of `trevianum.magister.net`) en de Magister-login.",
+        "data": {"school": "School", "username": "Gebruikersnaam", "password": "Wachtwoord", "totp_secret": "TOTP-geheim (alleen bij tweestapsverificatie)"}
+      }
+    },
+    "error": {
+      "invalid_auth": "Magister weigert de login.",
+      "cannot_connect": "Magister is niet bereikbaar.",
+      "invalid_school": "Dit is geen geldige Magister-schoolnaam.",
+      "unknown_source": "Het gekozen Magister School-item bestaat niet meer."
+    },
+    "abort": {
+      "already_configured": "Dit account wordt al bewaard.",
+      "reauth_source": "Pas de login aan in de Magister School-integratie; het archief volgt die vanzelf.",
+      "reauth_manual": "Verwijder dit item en voeg het opnieuw toe met de nieuwe login."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties Magister Archief",
+        "data": {"scan_interval": "Elke zoveel minuten op nieuwe berichten controleren", "admin_only": "Alleen beheerders mogen in het archief zoeken"}
+      }
+    }
+  },
+  "entity": {"sensor": {"messages": {"name": "Bewaarde berichten"}}},
+  "services": {
+    "sync": {"name": "Nu bijwerken", "description": "Direct in Magister kijken of er nieuwe berichten zijn."},
+    "reindex": {"name": "Bijlagen opnieuw lezen", "description": "De tekst van alle bewaarde bijlagen opnieuw uitlezen en de zoekindex herbouwen."}
+  }
+}

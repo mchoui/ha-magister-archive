@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Magister Archive",
+        "description": "Choose the Magister School account whose messages should be archived. The login of that integration is reused, so you do not log in twice.",
+        "data": {"source_entry_id": "Magister account"}
+      },
+      "manual": {
+        "title": "Magister login",
+        "description": "Enter the school (for example `trevianum` or `trevianum.magister.net`) and the Magister login.",
+        "data": {"school": "School", "username": "Username", "password": "Password", "totp_secret": "TOTP secret (only when two-factor authentication is on)"}
+      }
+    },
+    "error": {
+      "invalid_auth": "Magister rejected the login.",
+      "cannot_connect": "Magister could not be reached.",
+      "invalid_school": "This is not a valid Magister school name.",
+      "unknown_source": "The selected Magister School entry no longer exists."
+    },
+    "abort": {
+      "already_configured": "This account is already archived.",
+      "reauth_source": "Fix the login in the Magister School integration; the archive follows it automatically.",
+      "reauth_manual": "Remove this entry and add it again with the new login."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Magister Archive options",
+        "data": {"scan_interval": "Check for new messages every (minutes)", "admin_only": "Only administrators may search the archive"}
+      }
+    }
+  },
+  "entity": {"sensor": {"messages": {"name": "Archived messages"}}},
+  "services": {
+    "sync": {"name": "Sync now", "description": "Check Magister for new messages right away."},
+    "reindex": {"name": "Re-read attachments", "description": "Extract the text of all stored attachments again and rebuild the search index."}
+  }
+}
