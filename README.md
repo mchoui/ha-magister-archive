@@ -70,4 +70,6 @@ views:
   for the Magister login and API client.
 - [nlitsme/magister-tool](https://github.com/nlitsme/magister-tool) (MIT), on which that client is based.
 
+See [NOTICE.md](NOTICE.md) for the third-party licence notices.
+
 This project is not affiliated with Iddink or Magister.
