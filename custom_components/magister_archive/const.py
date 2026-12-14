@@ -1,7 +1,7 @@
 """Constants for the Magister Archive integration."""
 
 DOMAIN = "magister_archive"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 SOURCE_DOMAIN = "magister_school"
 

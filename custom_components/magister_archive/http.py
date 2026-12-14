@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from typing import Any
+import re
+import unicodedata
 from urllib.parse import quote
 
 from aiohttp import web
@@ -95,9 +97,13 @@ class AttachmentView(_Base):
     """Serves a stored attachment. The card opens it through a signed path (authSig)."""
 
     url = "/api/magister_archive/attachment/{entry_id}/{attachment_id}"
+    # The trailing file name is ignored by the server; it gives Android apps and download
+    # managers a proper file name instead of the numeric id.
+    extra_urls = ["/api/magister_archive/attachment/{entry_id}/{attachment_id}/{filename}"]
     name = "api:magister_archive:attachment"
 
-    async def get(self, request: web.Request, entry_id: str, attachment_id: str) -> web.StreamResponse:
+    async def get(self, request: web.Request, entry_id: str, attachment_id: str,
+                  filename: str | None = None) -> web.StreamResponse:
         coordinator = self._get(request, entry_id)
         if not attachment_id.isdigit():
             raise web.HTTPBadRequest()
@@ -113,10 +119,17 @@ class AttachmentView(_Base):
         disposition = "inline" if safe_inline and not request.query.get("download") else "attachment"
         return web.FileResponse(path, headers={
             "Content-Type": content_type,
-            "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(name)}",
+            "Content-Disposition": _content_disposition(disposition, name),
             "Cache-Control": "private, max-age=300",
             "X-Content-Type-Options": "nosniff",
         })
+
+
+def _content_disposition(disposition: str, name: str) -> str:
+    """Plain filename= for clients such as Android's URLUtil, filename*= for full UTF-8 names."""
+    ascii_name = re.sub(r'[^A-Za-z0-9._ ()-]+', "_", unicodedata.normalize("NFKD", name or "attachment")
+                        .encode("ascii", "ignore").decode()).strip() or "attachment"
+    return f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name or "attachment")}'
 
 
 def register_views(hass: HomeAssistant) -> None:
