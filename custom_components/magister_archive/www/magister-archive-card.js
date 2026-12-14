@@ -2,7 +2,7 @@
  * Served by the magister_archive integration; no resource registration needed.
  * Config: type: custom:magister-archive-card, entry_id (optional), title (optional)
  */
-const MA_VERSION = "1.0.3";
+const MA_VERSION = "1.0.4";
 
 const MA_TEXT = {
   en: {
@@ -110,8 +110,8 @@ class MagisterArchiveCard extends HTMLElement {
 
   async _openAttachment(id, download) {
     const att = (this._state.message?.attachments || []).find((a) => String(a.id) === String(id)) || {};
-    const fileName = encodeURIComponent((att.name || "attachment").replace(/[\\/]/g, "_"));
-    const path = `/api/magister_archive/attachment/${this._archive.entry_id}/${id}/${fileName}${download ? "?download=1" : ""}`;
+    // The server sends the real file name in Content-Disposition (plain filename= for Android).
+    const path = `/api/magister_archive/attachment/${this._archive.entry_id}/${id}${download ? "?download=1" : ""}`;
     const android = MagisterArchiveCard.inAndroidApp();
     // Desktop browsers: open the tab synchronously so the popup blocker allows it.
     const win = !download && !android ? window.open("", "_blank") : null;
